@@ -1,27 +1,29 @@
-# STRIDE RL 2
+# STRIDE RL 3
 
 **Simulation, Trial, Reward, Improvement, Decision, Exploration**
 
-An agent starts in an unfamiliar 100,000-tile maze with one objective: reach the green dot. The desktop app shows a 3D replay of the learned route. Download **Stride.exe** from Releases and run it on Windows 10 or 11.
+STRIDE is a standalone Windows reinforcement-learning simulator. Its rolling agent starts with a randomly initialized neural network and learns to drive toward a green target. Run **Stride.exe** from the GitHub release on Windows 10 or 11.
 
-## Training
+## Watch it learn
 
-The 400 × 250 maze contains walls and extra passages that differ with each seed. The learner starts with an empty transition map and discovers passages by attempting moves. The environment reports the resulting tile and a reward only when the agent reaches the green dot. The learner receives no goal coordinates, distance hint, example route, or pretrained weights.
+- **Untrained demo** shows what the same practice setup looks like with random weights.
+- **Practice** tests a snapshot of the current policy on a shorter run. When training has advanced, the next attempt uses updated weights.
+- **Full course** uses a frozen snapshot of the policy across the 400 × 250 arena. Its actions are sampled from the learned policy, the same way as during training.
+- **Goal-only reward** removes the small progress reward and the time cost. The sparse and shaped modes save separate policy checkpoints.
+- **Reset brain** starts a fresh network. **Pause / resume** pauses the trainer and viewer. The view-speed slider changes the physics steps shown per frame. Training has its own uncapped worker.
 
-The agent uses a systematic exploration strategy and learns a model of traversable passages. Once it gets the first reward, it plans a route through the passages it has observed. It keeps exploring to discover shortcuts, then displays the shortest route through the learned map. This is model-based navigation with sparse rewards. The 3D replay depicts grid actions using a sphere and walls.
+## What the agent learns
 
-Training runs uncapped on a CPU worker and ends when every tile has been explored. Replay speed affects only how fast the display moves. Windows WPF uses hardware acceleration for 3D rendering when available. To request software graphics, launch with `--software-rendering`. Training uses the CPU in either mode.
+The sphere moves through a continuous position and velocity simulation. A motor command applies force along one of four axes, and obstacle contacts change its velocity. The policy gets target direction and distance, velocity, and four obstacle sensors. It starts without a map, demonstrations, or pretrained weights. A small actor-critic neural network uses PPO-style clipped updates with generalized advantage estimation. Training gradually expands the starting distance as the agent improves.
 
-The rolling-object idea comes from [commonLuke’s video](https://www.youtube.com/watch?v=SVn2z-IzFNY). STRIDE implements a standalone maze experiment with its own renderer.
+The default reward follows the rolling-agent exercise in [commonLuke’s video](https://www.youtube.com/watch?v=SVn2z-IzFNY): a small reward for getting closer and a larger reward at the target. Goal-only mode uses the same sensors and curriculum with a single terminal success reward.
+
+The app uses a CPU worker for training and WPF hardware-accelerated graphics where available. Pass `--software-rendering` to force software graphics. No Unity, external ML runtime, or pretraining is required. The project covers the rolling-agent exercise. The video’s humanoid uses a different physics and control task.
 
 ## Chat
 
-Type **status**, **find the green dot**, **new maze**, **pause**, **resume**, or **replay**. These commands work offline.
-
-Enter the name of an installed Ollama model to chat about the current run in natural language. The optional model runs through the local Ollama server and receives the run statistics, along with recent messages from the current maze. Ollama chooses its own CPU or GPU backend. The maze learner functions without Ollama.
+Try **status**, **find the green dot**, **full course**, **pause**, **resume**, or **practice**. These phrases work offline. For open-ended chat, enter a model installed in a local Ollama instance. Ollama receives session statistics and recent chat, and can use its configured GPU backend. It has no control over the simulation or its rewards.
 
 ## Build and test
 
-Run `powershell -ExecutionPolicy Bypass -File build.ps1` from the checkout. The script uses the Windows .NET Framework C# compiler. Run `Start-Process .\Stride.exe -ArgumentList '--self-test' -Wait -PassThru` and check for exit code zero to verify exploration and route legality on three fixed seeds.
-
-The [original tabular version](https://github.com/the-decrypter/stride-rl/releases/tag/v1.0.0) is available as a separate release.
+Run `powershell -ExecutionPolicy Bypass -File build.ps1` from this checkout. Run `Start-Process .\Stride.exe -ArgumentList '--self-test' -Wait -PassThru` and check for exit code zero. The fixed-seed test compares untrained and trained performance, runs full-arena trials, and checks goal-only learning. Training weights are saved under `%LOCALAPPDATA%\StrideRL` on close or when switching reward modes.
