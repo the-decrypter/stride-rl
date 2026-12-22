@@ -1,24 +1,27 @@
-# STRIDE RL
+# STRIDE RL 2
 
 **Simulation, Trial, Reward, Improvement, Decision, Exploration**
 
-STRIDE RL is a Windows desktop experiment that trains a grid-navigation agent from scratch. Download **Stride.exe** from Releases and double-click it on Windows 10 or 11. It uses the Windows .NET Framework and runs locally on the CPU without Unity, downloaded weights, or a training dataset.
+An agent starts in an unfamiliar 100,000-tile maze with one objective: reach the green dot. The desktop app shows a 3D replay of the learned route. Download **Stride.exe** from Releases and run it on Windows 10 or 11.
 
-## Try it
+## Training
 
-- Watch the gold agent learn to reach the green tile. Arrows show the current policy and the status shows whether following that policy reaches the goal.
-- Enter `Reach the top right` or `go to 6, 7` and select **Set goal**. Coordinates are one-based, from the top left.
-- Pause to inspect the replay. **Reward move** and **Penalize move** update the most recent replay action. Resuming training continues to apply the simulator's rewards.
-- **Reset training** clears the learning for the current goal after confirmation.
+The 400 × 250 maze contains walls and extra passages that differ with each seed. The learner starts with an empty transition map and discovers passages by attempting moves. The environment reports the resulting tile and a reward only when the agent reaches the green dot. The learner receives no goal coordinates, distance hint, example route, or pretrained weights.
 
-## Optional prompt interpretation
+The agent uses a systematic exploration strategy and learns a model of traversable passages. Once it gets the first reward, it plans a route through the passages it has observed. It keeps exploring to discover shortcuts, then displays the shortest route through the learned map. This is model-based navigation with sparse rewards. The 3D replay depicts grid actions using a sphere and walls.
 
-Enter the name of a model installed in a locally running Ollama instance. When an input is unfamiliar, STRIDE sends it to Ollama on loopback to suggest a goal coordinate. You can approve that coordinate and remember the exact phrase for future use. Goal navigation trains independently of Ollama. The prompt defines a goal within the grid simulator.
+Training runs uncapped on a CPU worker and ends when every tile has been explored. Replay speed affects only how fast the display moves. Windows WPF uses hardware acceleration for 3D rendering when available. To request software graphics, launch with `--software-rendering`. Training uses the CPU in either mode.
 
-## Learning and storage
+The rolling-object idea comes from [commonLuke’s video](https://www.youtube.com/watch?v=SVn2z-IzFNY). STRIDE implements a standalone maze experiment with its own renderer.
 
-Q-learning starts with zero action values and explores by trial and error. The simulator rewards reaching the goal and penalizes extra steps, blocked moves, and red tiles. The replay visualizes the learned policy separately from exploratory training. Policies are saved per goal when switching goals or closing, under `%LOCALAPPDATA%\StrideRL`.
+## Chat
 
-## Build and verify
+Type **status**, **find the green dot**, **new maze**, **pause**, **resume**, or **replay**. These commands work offline.
 
-Run `powershell -ExecutionPolicy Bypass -File build.ps1` from the checkout. The script uses the Windows .NET Framework C# compiler. `Start-Process .\Stride.exe -ArgumentList '--self-test' -Wait -PassThru` runs deterministic learning and input checks. An exit code of zero means they passed.
+Enter the name of an installed Ollama model to chat about the current run in natural language. The optional model runs through the local Ollama server and receives the run statistics, along with recent messages from the current maze. Ollama chooses its own CPU or GPU backend. The maze learner functions without Ollama.
+
+## Build and test
+
+Run `powershell -ExecutionPolicy Bypass -File build.ps1` from the checkout. The script uses the Windows .NET Framework C# compiler. Run `Start-Process .\Stride.exe -ArgumentList '--self-test' -Wait -PassThru` and check for exit code zero to verify exploration and route legality on three fixed seeds.
+
+The [original tabular version](https://github.com/the-decrypter/stride-rl/releases/tag/v1.0.0) is available as a separate release.
